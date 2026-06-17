@@ -1,0 +1,212 @@
+import { Level, Stall, GameEvent } from '../types';
+
+const createStall = (
+  id: string,
+  name: string,
+  type: Stall['type'],
+  position: number,
+  setupTime: number,
+  restockDistance: number,
+  priority: number,
+  options: Partial<Stall> = {}
+): Stall => ({
+  id,
+  name,
+  type,
+  position,
+  setupTime,
+  restockTime: Math.ceil(restockDistance / 10),
+  restockDistance,
+  priority,
+  status: 'pending',
+  ...options,
+});
+
+const createEvent = (
+  id: string,
+  type: GameEvent['type'],
+  stallId: string,
+  timeTrigger: number,
+  description: string,
+  penaltyTime?: number
+): GameEvent => ({
+  id,
+  type,
+  stallId,
+  timeTrigger,
+  description,
+  resolved: false,
+  penaltyTime,
+});
+
+export const LEVELS: Level[] = [
+  {
+    id: 1,
+    name: '新手入门',
+    description: '学习基本的摊位调度，合理安排6个摊位的上架顺序',
+    difficulty: 'easy',
+    timeLimit: 180,
+    targetMainPathTime: 25,
+    targetRestockEfficiency: 80,
+    unlocked: true,
+    starThresholds: {
+      oneStar: 60,
+      twoStar: 75,
+      threeStar: 90,
+    },
+    stalls: [
+      createStall('s1-1', '张记蔬菜', 'vegetable', 1, 8, 15, 1, { isMainPath: true }),
+      createStall('s1-2', '李记鲜肉', 'meat', 2, 10, 20, 2, { isMainPath: true }),
+      createStall('s1-3', '王记水果', 'fruit', 3, 7, 18, 3),
+      createStall('s1-4', '陈记海鲜', 'seafood', 4, 12, 25, 1),
+      createStall('s1-5', '赵记干货', 'drygoods', 5, 5, 12, 4),
+      createStall('s1-6', '孙记小吃', 'snack', 6, 9, 22, 2),
+    ],
+    events: [],
+  },
+  {
+    id: 2,
+    name: '摊主迟到',
+    description: '有摊主迟到了！需要调整顺序，尽量减少对主通道的影响',
+    difficulty: 'easy',
+    timeLimit: 240,
+    targetMainPathTime: 35,
+    targetRestockEfficiency: 75,
+    unlocked: false,
+    starThresholds: {
+      oneStar: 55,
+      twoStar: 70,
+      threeStar: 85,
+    },
+    stalls: [
+      createStall('s2-1', '张记蔬菜', 'vegetable', 1, 8, 15, 1, { isMainPath: true }),
+      createStall('s2-2', '李记鲜肉', 'meat', 2, 10, 20, 2, { isMainPath: true, isLate: true }),
+      createStall('s2-3', '王记水果', 'fruit', 3, 7, 18, 3),
+      createStall('s2-4', '陈记海鲜', 'seafood', 4, 12, 25, 1, { needsRestock: true }),
+      createStall('s2-5', '赵记干货', 'drygoods', 5, 5, 12, 4),
+      createStall('s2-6', '孙记小吃', 'snack', 6, 9, 22, 2),
+      createStall('s2-7', '周记豆腐', 'vegetable', 7, 6, 14, 3),
+      createStall('s2-8', '吴记糕点', 'snack', 8, 8, 16, 4),
+    ],
+    events: [
+      createEvent('e2-1', 'late_owner', 's2-2', 10, '李记鲜肉摊主迟到15分钟，需要延后上架', 15),
+    ],
+  },
+  {
+    id: 3,
+    name: '热门抢位',
+    description: '周末早市人流量大，热门品类需要优先安排，注意避免冲突',
+    difficulty: 'medium',
+    timeLimit: 300,
+    targetMainPathTime: 40,
+    targetRestockEfficiency: 70,
+    unlocked: false,
+    starThresholds: {
+      oneStar: 50,
+      twoStar: 65,
+      threeStar: 80,
+    },
+    stalls: [
+      createStall('s3-1', '张记蔬菜', 'vegetable', 1, 8, 15, 1, { isMainPath: true }),
+      createStall('s3-2', '李记鲜肉', 'meat', 2, 10, 20, 2, { isMainPath: true, isHotCategory: true }),
+      createStall('s3-3', '王记水果', 'fruit', 3, 7, 18, 3, { isHotCategory: true }),
+      createStall('s3-4', '陈记海鲜', 'seafood', 4, 12, 25, 1),
+      createStall('s3-5', '赵记干货', 'drygoods', 5, 5, 12, 4),
+      createStall('s3-6', '孙记小吃', 'snack', 6, 9, 22, 2, { isHotCategory: true }),
+      createStall('s3-7', '周记豆腐', 'vegetable', 7, 6, 14, 3, { isMainPath: true }),
+      createStall('s3-8', '吴记糕点', 'snack', 8, 8, 16, 4),
+      createStall('s3-9', '郑记水产', 'seafood', 9, 11, 28, 1),
+      createStall('s3-10', '冯记酱菜', 'drygoods', 10, 4, 10, 5),
+    ],
+    events: [
+      createEvent('e3-1', 'hot_category', 's3-2', 5, '肉类摊位需求激增，优先安排可增加评分'),
+      createEvent('e3-2', 'hot_category', 's3-3', 8, '水果摊位热门，提前上架可吸引客流'),
+      createEvent('e3-3', 'hot_category', 's3-6', 12, '小吃摊位需要优先，否则会流失顾客'),
+    ],
+  },
+  {
+    id: 4,
+    name: '补货危机',
+    description: '多个摊位库存不足，需要规划最优补货路线，同时处理临时清理任务',
+    difficulty: 'medium',
+    timeLimit: 360,
+    targetMainPathTime: 45,
+    targetRestockEfficiency: 65,
+    unlocked: false,
+    starThresholds: {
+      oneStar: 45,
+      twoStar: 60,
+      threeStar: 75,
+    },
+    stalls: [
+      createStall('s4-1', '张记蔬菜', 'vegetable', 1, 8, 15, 1, { isMainPath: true, needsRestock: true }),
+      createStall('s4-2', '李记鲜肉', 'meat', 2, 10, 20, 2, { isMainPath: true }),
+      createStall('s4-3', '王记水果', 'fruit', 3, 7, 18, 3, { needsRestock: true }),
+      createStall('s4-4', '陈记海鲜', 'seafood', 4, 12, 25, 1, { needsRestock: true }),
+      createStall('s4-5', '赵记干货', 'drygoods', 5, 5, 12, 4),
+      createStall('s4-6', '孙记小吃', 'snack', 6, 9, 22, 2, { needsRestock: true }),
+      createStall('s4-7', '周记豆腐', 'vegetable', 7, 6, 14, 3, { isMainPath: true }),
+      createStall('s4-8', '吴记糕点', 'snack', 8, 8, 16, 4, { needsRestock: true }),
+      createStall('s4-9', '郑记水产', 'seafood', 9, 11, 28, 1),
+      createStall('s4-10', '冯记酱菜', 'drygoods', 10, 4, 10, 5),
+      createStall('s4-11', '褚记禽蛋', 'meat', 11, 7, 17, 3),
+      createStall('s4-12', '卫记面食', 'snack', 12, 6, 13, 4),
+    ],
+    events: [
+      createEvent('e4-1', 'low_stock', 's4-1', 8, '张记蔬菜库存告急，需要优先补货'),
+      createEvent('e4-2', 'low_stock', 's4-4', 15, '陈记海鲜即将售罄，补货可避免损失'),
+      createEvent('e4-3', 'cleanup', 's4-7', 20, '周记豆腐区域需要临时清理，占用5分钟', 5),
+      createEvent('e4-4', 'low_stock', 's4-6', 25, '孙记小吃人气火爆，库存不足'),
+    ],
+  },
+  {
+    id: 5,
+    name: '终极挑战',
+    description: '综合所有挑战：迟到摊主、热门抢位、补货不足、临时停售和清理任务',
+    difficulty: 'hard',
+    timeLimit: 480,
+    targetMainPathTime: 60,
+    targetRestockEfficiency: 60,
+    unlocked: false,
+    starThresholds: {
+      oneStar: 40,
+      twoStar: 55,
+      threeStar: 70,
+    },
+    stalls: [
+      createStall('s5-1', '张记蔬菜', 'vegetable', 1, 8, 15, 1, { isMainPath: true, needsRestock: true }),
+      createStall('s5-2', '李记鲜肉', 'meat', 2, 10, 20, 2, { isMainPath: true, isLate: true, isHotCategory: true }),
+      createStall('s5-3', '王记水果', 'fruit', 3, 7, 18, 3, { isHotCategory: true, needsRestock: true }),
+      createStall('s5-4', '陈记海鲜', 'seafood', 4, 12, 25, 1, { needsRestock: true }),
+      createStall('s5-5', '赵记干货', 'drygoods', 5, 5, 12, 4),
+      createStall('s5-6', '孙记小吃', 'snack', 6, 9, 22, 2, { isHotCategory: true, needsRestock: true }),
+      createStall('s5-7', '周记豆腐', 'vegetable', 7, 6, 14, 3, { isMainPath: true }),
+      createStall('s5-8', '吴记糕点', 'snack', 8, 8, 16, 4, { needsRestock: true }),
+      createStall('s5-9', '郑记水产', 'seafood', 9, 11, 28, 1),
+      createStall('s5-10', '冯记酱菜', 'drygoods', 10, 4, 10, 5),
+      createStall('s5-11', '褚记禽蛋', 'meat', 11, 7, 17, 3, { isMainPath: true }),
+      createStall('s5-12', '卫记面食', 'snack', 12, 6, 13, 4),
+      createStall('s5-13', '蒋记粮油', 'drygoods', 13, 9, 21, 4),
+      createStall('s5-14', '沈记卤味', 'meat', 14, 8, 19, 3, { needsRestock: true }),
+      createStall('s5-15', '韩记泡菜', 'vegetable', 15, 5, 11, 5),
+    ],
+    events: [
+      createEvent('e5-1', 'late_owner', 's5-2', 10, '李记鲜肉摊主迟到20分钟', 20),
+      createEvent('e5-2', 'hot_category', 's5-2', 15, '肉类是今日热门，优先安排加分'),
+      createEvent('e5-3', 'hot_category', 's5-3', 18, '水果摊位需要抢占有利位置'),
+      createEvent('e5-4', 'low_stock', 's5-1', 22, '张记蔬菜库存告急'),
+      createEvent('e5-5', 'low_stock', 's5-4', 28, '陈记海鲜需要紧急补货'),
+      createEvent('e5-6', 'cleanup', 's5-7', 35, '周记豆腐区域需要清理，占用8分钟', 8),
+      createEvent('e5-7', 'temp_suspend', 's5-11', 42, '褚记禽蛋临时停售检查10分钟', 10),
+      createEvent('e5-8', 'hot_category', 's5-6', 48, '小吃摊位是今日人气王'),
+    ],
+  },
+];
+
+export const getLevelById = (id: number): Level | undefined => {
+  return LEVELS.find(level => level.id === id);
+};
+
+export const getUnlockedLevels = (): Level[] => {
+  return LEVELS.filter(level => level.unlocked);
+};
